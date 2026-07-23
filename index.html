@@ -217,13 +217,20 @@
     max-width: 44ch;
   }
 
-  /* ---- reel: the ads, 9:16, side by side ---- */
+  /* ---- reel: the ads, 9:16, side by side ----
+     breaks out of the narrow prose column so four clips still have
+     real width to work with */
   .reel {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     align-items: start;
     gap: clamp(0.6rem, 2vw, 1.1rem);
     margin: 2rem 0 0;
+    /* exactly the panel's inner width — any wider and the accordion's
+       overflow:hidden slices the first and last clip in half */
+    width: min(calc(56rem - 2 * var(--gutter)), calc(100vw - 2 * var(--gutter)));
+    margin-left: 50%;
+    transform: translateX(-50%);
   }
 
   .reel-item { margin: 0; min-width: 0; }
@@ -628,7 +635,7 @@
                   sky is the limit.
                 </p>
 
-                <p class="label" style="margin-top:2.5rem">Some of the work</p>
+                <p class="label" style="margin-top:2.5rem;text-align:center">Some of the work</p>
 
                 <div class="reel">
                   <figure class="reel-item">
