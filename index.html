@@ -453,7 +453,9 @@
   .reel-big:hover::before { border-color: var(--accent); transform: scale(1.06); }
   .reel-big:hover::after { border-left-color: var(--accent); }
 
-  .reel-frame[data-playing="true"] .reel-big { opacity: 0; pointer-events: none; }
+  /* the disc fades out while playing but stays clickable, so clicking
+     anywhere on the clip pauses it. The control bar sits above this. */
+  .reel-frame[data-playing="true"] .reel-big { opacity: 0; }
 
   .reel-controls {
     position: absolute;
