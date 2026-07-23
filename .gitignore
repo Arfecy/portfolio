@@ -6,3 +6,6 @@
 
 # keep the ads folder in the repo even while it's empty
 !ads/.gitkeep
+
+# source exports — far too large for GitHub, kept locally only
+ads/*.mov

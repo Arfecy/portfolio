@@ -220,7 +220,7 @@
   /* ---- reel: the ads, 9:16, side by side ---- */
   .reel {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     align-items: start;
     gap: clamp(0.6rem, 2vw, 1.1rem);
     margin: 2rem 0 0;
@@ -300,12 +300,35 @@
 
   .reel-cap {
     margin: 0.7rem 0 0;
-    font-family: var(--font-ui);
-    font-size: var(--step--1);
-    color: var(--ink-3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
     text-align: center;
-    line-height: 1.5;
   }
+
+  .reel-name {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    letter-spacing: -0.01em;
+    color: var(--ink-2);
+    line-height: 1.35;
+  }
+
+  .reel-btn {
+    font-family: var(--font-display);
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--ink-2);
+    border: 1px solid var(--rule-2);
+    padding: 0.4rem 0.7rem;
+    transition: color 0.2s, border-color 0.2s;
+    white-space: nowrap;
+  }
+
+  .reel-btn:hover { color: var(--accent); border-color: var(--accent); }
 
   /* draft notice — honest about what still needs writing */
   .draft {
@@ -613,7 +636,10 @@
                       <video src="ads/ad-01.mp4" muted loop playsinline preload="metadata"></video>
                       <button class="reel-sound" type="button" aria-label="Unmute">Sound</button>
                     </div>
-                    <figcaption class="reel-cap">Client ad &mdash; describe it here</figcaption>
+                    <figcaption class="reel-cap">
+                      <span class="reel-name">Red Blob Cartoon</span>
+                      <a class="reel-btn" href="https://drive.google.com/file/d/1OIA_YgGyA8FB2X-qMPvF5m_bkfMjJpzJ/view?usp=sharing" target="_blank" rel="noopener noreferrer">Watch full ad</a>
+                    </figcaption>
                   </figure>
 
                   <figure class="reel-item">
@@ -621,7 +647,10 @@
                       <video src="ads/ad-02.mp4" muted loop playsinline preload="metadata"></video>
                       <button class="reel-sound" type="button" aria-label="Unmute">Sound</button>
                     </div>
-                    <figcaption class="reel-cap">Client ad &mdash; describe it here</figcaption>
+                    <figcaption class="reel-cap">
+                      <span class="reel-name">Turmeric Cartoon</span>
+                      <a class="reel-btn" href="https://drive.google.com/file/d/11lV-olRiBtPPVVWYqMjBMjfgT8yNC9cJ/view?usp=sharing" target="_blank" rel="noopener noreferrer">Watch full ad</a>
+                    </figcaption>
                   </figure>
 
                   <figure class="reel-item">
@@ -629,7 +658,21 @@
                       <video src="ads/ad-03.mp4" muted loop playsinline preload="metadata"></video>
                       <button class="reel-sound" type="button" aria-label="Unmute">Sound</button>
                     </div>
-                    <figcaption class="reel-cap">Client ad &mdash; describe it here</figcaption>
+                    <figcaption class="reel-cap">
+                      <span class="reel-name">Gut Bacteria</span>
+                      <a class="reel-btn" href="https://drive.google.com/file/d/1M3QjWpEQZaKOytpzPbM6nINBleFvyH9y/view?usp=sharing" target="_blank" rel="noopener noreferrer">Watch full ad</a>
+                    </figcaption>
+                  </figure>
+
+                  <figure class="reel-item">
+                    <div class="reel-frame" data-empty="Add ads/ad-04.mp4">
+                      <video src="ads/ad-04.mp4" muted loop playsinline preload="metadata"></video>
+                      <button class="reel-sound" type="button" aria-label="Unmute">Sound</button>
+                    </div>
+                    <figcaption class="reel-cap">
+                      <span class="reel-name">Clay Cartoon</span>
+                      <a class="reel-btn" href="https://drive.google.com/file/d/1p7CA0fCuLMM1y57KplewLohzt5FRmpYe/view?usp=sharing" target="_blank" rel="noopener noreferrer">Watch full ad</a>
+                    </figcaption>
                   </figure>
                 </div>
               </div>
