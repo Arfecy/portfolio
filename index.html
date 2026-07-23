@@ -6,16 +6,16 @@
      reach true black, cool green-grey neutrals, sodium amber.
      ============================================================ */
   :root {
-    --bg-top:    #12414C;
-    --bg:        #0A2830;
-    --bg-deep:   #05171C;
-    --bg-sunk:   #0C2A32;
+    --bg-top:    #1B5A6B;
+    --bg:        #113844;
+    --bg-deep:   #0A252E;
+    --bg-sunk:   #143C48;
     --ink:       #EAF6F7;
-    --ink-2:     #A6C1C6;
-    --ink-3:     #93B0B6;
-    --rule:      #204750;
-    --rule-2:    #2D5A64;
-    --accent:    #5AD2E2;
+    --ink-2:     #BFD5D8;
+    --ink-3:     #B6CDD1;
+    --rule:      #2E606E;
+    --rule-2:    #3C7484;
+    --accent:    #82E1ED;
 
     --font-display: ui-monospace, "SF Mono", SFMono-Regular, Menlo, "DejaVu Sans Mono", monospace;
     --font-body: "Iowan Old Style", Charter, "Palatino Linotype", Palatino, Georgia, serif;
@@ -97,6 +97,36 @@
   }
 
   /* ============================================================
+     INTRO — the hinge between the proof and the story
+     ============================================================ */
+  .intro {
+    padding-block: clamp(1rem, 3vw, 2rem) clamp(2rem, 5vw, 3.25rem);
+  }
+
+  .intro-line {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(0.9rem, 3vw, 1.75rem);
+    font-family: var(--font-display);
+    font-size: clamp(1rem, 0.92rem + 0.5vw, 1.35rem);
+    letter-spacing: -0.01em;
+    color: var(--ink-2);
+  }
+
+  .intro-line::before,
+  .intro-line::after {
+    content: "";
+    flex: 1 1 auto;
+    max-width: 7rem;
+    height: 1px;
+    background: var(--rule);
+  }
+
+  .intro-line span { white-space: nowrap; }
+
+  /* ============================================================
      CHAPTERS
      ============================================================ */
   .chapters { padding-bottom: clamp(4rem, 12vw, 8rem); }
@@ -122,6 +152,40 @@
 
   .chapter-btn:hover { color: var(--accent); }
   .chapter-btn:hover .chapter-era { color: var(--accent); }
+
+  /* hovering one row lifts it and lets the others fall back,
+     so the whole list dims around whatever you're pointing at */
+  .chapter {
+    opacity: 1;
+    transition: opacity 0.3s ease;
+  }
+
+  .accordion:hover > .chapter { opacity: 0.42; }
+  .accordion > .chapter:hover { opacity: 1; }
+  .accordion > .chapter:has(.chapter-btn[aria-expanded="true"]) { opacity: 1; }
+
+  /* the nested story, one level in */
+  .chapter-nest {
+    margin-top: clamp(1.5rem, 4vw, 2.5rem);
+    border-top: 1px solid var(--rule);
+  }
+
+  .chapter-nest > .chapter:first-of-type { border-top: 0; }
+
+  .chapter-nest .chapter-title { font-size: clamp(1.2rem, 1.05rem + 0.75vw, 1.7rem); }
+  .chapter-nest .chapter-btn { padding-block: clamp(1.1rem, 3vw, 1.6rem); }
+
+  .chapter-title,
+  .chapter-era {
+    transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.3, 1), color 0.2s;
+  }
+
+  .chapter-btn:hover .chapter-title { transform: scale(1.045); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chapter, .chapter-title, .chapter-era { transition: none; }
+    .chapter-btn:hover .chapter-title { transform: none; }
+  }
 
   .chapter-era {
     font-family: var(--font-display);
@@ -244,7 +308,55 @@
     text-align: left;
   }
 
-  .reel-item { margin: 0; min-width: 0; }
+  .reel-item {
+    margin: 0;
+    min-width: 0;
+    opacity: 1;
+    transition: opacity 0.45s cubic-bezier(0.33, 0, 0.2, 1);
+  }
+
+  .reel-frame { transition: transform 0.45s cubic-bezier(0.33, 0, 0.2, 1); }
+
+  /* hovering one clip lifts it and lets the rest fall back */
+  .reel:hover .reel-item { opacity: 0.45; }
+  .reel .reel-item:hover { opacity: 1; }
+  .reel .reel-item:hover .reel-frame { transform: scale(1.03); }
+
+  /* ---- playing: dim the whole page behind the clip ---- */
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    background: color-mix(in srgb, var(--bg-deep) 86%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    /* easing out: slower and gentler than the way in */
+    transition: opacity 0.55s cubic-bezier(0.33, 0, 0.2, 1);
+  }
+
+  .page[data-playing="true"] .scrim {
+    opacity: 1;
+    pointer-events: auto;
+    /* easing in: a touch quicker, so play feels responsive */
+    transition: opacity 0.38s cubic-bezier(0.33, 0, 0.2, 1);
+  }
+
+  /* The reel sits above the scrim at all times. If this were only
+     applied while playing, pausing would drop it behind a scrim that
+     is still fading out, and the page would flash.
+     Two classes on purpose: `.layer` sets z-index 1 further down the
+     sheet, and at equal specificity the later rule would win. */
+  .work.layer { position: relative; z-index: 6; }
+
+  .page[data-playing="true"] .reel-item { opacity: 0.25; }
+  .page[data-playing="true"] .reel-item[data-active="true"] { opacity: 1; }
+  .page[data-playing="true"] .reel-item[data-active="true"] .reel-frame { transform: scale(1.03); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reel-item, .reel-frame, .scrim { transition: none; }
+    .reel .reel-item:hover .reel-frame,
+    .page[data-playing="true"] .reel-item[data-active="true"] .reel-frame { transform: none; }
+  }
 
   /* on a phone they stay in a row, but swipe instead of shrinking */
   @media (max-width: 34rem) {
@@ -572,13 +684,14 @@
 <div class="page">
 
   <canvas class="ambient" id="ambient" aria-hidden="true"></canvas>
+  <div class="scrim" id="scrim" aria-hidden="true"></div>
 
   <header class="hero layer">
     <div class="wrap">
       <h1>Ads that lift your ad account.</h1>
       <p>
-        Short-form creative, cut to hold attention past the first three
-        seconds. The work is below, and so is the story behind it.
+        Cut to hold attention past the first three seconds. The work that
+        boosts ROAS is below.
       </p>
     </div>
   </header>
@@ -653,218 +766,277 @@
     </div>
   </section>
 
-  <main class="chapters layer">
+  <section class="intro layer">
     <div class="wrap">
+      <p class="intro-line"><span>Now let me introduce myself</span></p>
+    </div>
+  </section>
 
-      <!-- ===================== CHAPTER 01 ===================== -->
+  <main class="chapters layer">
+    <div class="wrap accordion">
+
+      <!-- ===================== CHAPTER 00 &mdash; WHO AM I ===================== -->
       <section class="chapter reveal">
-        <button class="chapter-btn" type="button" aria-expanded="false" aria-controls="panel-1" id="btn-1">
+        <button class="chapter-btn" type="button" aria-expanded="false" aria-controls="panel-0" id="btn-0">
           <span class="chapter-era">01</span>
           <span class="chapter-title">
-            The 9&ndash;5
-            <span class="chapter-sub">How I got there, and why I left</span>
+            Who am I?
+            <span class="chapter-sub">The short version</span>
           </span>
           <span class="sigil" aria-hidden="true"></span>
         </button>
 
-        <div class="panel" id="panel-1" role="region" aria-labelledby="btn-1" data-open="false">
+        <div class="panel" id="panel-0" role="region" aria-labelledby="btn-0" data-open="false">
           <div class="panel-inner">
             <div class="panel-body">
               <div class="prose">
                 <p>
-                  I finished high school knowing nothing. It's supposed to prepare you for something. Mine was a joke. So I did the only thing that made sense
-                  at the time and started looking for work. Not a career, not a plan. A job.
-                  Something to live off.
+                  I'm Alessandro, born on the 16th of January 2003, born and raised in
+                  Croatia.
                 </p>
 
                 <p>
-                  A couple of months later I got one: salesperson in a store. And for where
-                  I was standing then, it was fine. It paid. It put bread on the table, and
-                  when you have nothing, bread on the table feels like winning.
+                  As a kid it was football. Then at the start of high school I started
+                  going to the gym, and it stuck. Every day after school, five times a
+                  week. For my age I was seriously jacked.
                 </p>
 
                 <p>
-                  Then it stopped feeling like that. There was no satisfaction in it. Nothing to get better at, nothing that added up to anything. I gave it two
-                  years. Two years, and at the end of them I had exactly what I'd had at the
-                  start: the bread, and nothing else.
+                  I went to high school to become a professional truck driver. I was the
+                  first in my generation to pass the test, and I had my licence at 17.
+                </p>
+
+                <p>
+                  Alongside that I went to DJ academy, and I picked up a few gigs. But I
+                  was broke back then, so I had neither the money nor the time to put into
+                  it properly.
+                </p>
+
+                <p>
+                  And then, for a while, I was lost. I didn't know what I wanted to do or
+                  where I was going.
                 </p>
 
                 <p class="pull">
-                  I knew I was capable of more.
+                  Below is the whole journey to it.
                 </p>
               </div>
+                <div class="accordion chapter-nest">
+          <!-- ===================== CHAPTER 01 ===================== -->
+          <section class="chapter reveal">
+            <button class="chapter-btn" type="button" aria-expanded="false" aria-controls="panel-1" id="btn-1">
+              <span class="chapter-era">02</span>
+              <span class="chapter-title">
+                The 9&ndash;5
+                <span class="chapter-sub">How I got there, and why I left</span>
+              </span>
+              <span class="sigil" aria-hidden="true"></span>
+            </button>
+
+            <div class="panel" id="panel-1" role="region" aria-labelledby="btn-1" data-open="false">
+              <div class="panel-inner">
+                <div class="panel-body">
+                  <div class="prose">
+                    <p>
+                      I finished high school knowing nothing. It's supposed to prepare you for something. Mine was a joke. So I did the only thing that made sense
+                      at the time and started looking for work. Not a career, not a plan. A job.
+                      Something to live off.
+                    </p>
+
+                    <p>
+                      A couple of months later I got one: salesperson in a store. And for where
+                      I was standing then, it was fine. It paid. It put bread on the table, and
+                      when you have nothing, bread on the table feels like winning.
+                    </p>
+
+                    <p>
+                      Then it stopped feeling like that. There was no satisfaction in it. Nothing to get better at, nothing that added up to anything. I gave it two
+                      years. Two years, and at the end of them I had exactly what I'd had at the
+                      start: the bread, and nothing else.
+                    </p>
+
+                    <p class="pull">
+                      I knew I was capable of more.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===================== CHAPTER 02 ===================== -->
+          <section class="chapter reveal">
+            <button class="chapter-btn" type="button" aria-expanded="false" aria-controls="panel-2" id="btn-2">
+              <span class="chapter-era">03</span>
+              <span class="chapter-title">
+                Searching for myself
+                <span class="chapter-sub">Croatia to Germany, chasing a better life</span>
+              </span>
+              <span class="sigil" aria-hidden="true"></span>
+            </button>
+
+            <div class="panel" id="panel-2" role="region" aria-labelledby="btn-2" data-open="false">
+              <div class="panel-inner">
+                <div class="panel-body">
+                  <div class="prose">
+                    <p>
+                      So I made a turning point out of it. I packed my bags in Croatia and left behind my friends, my family, everything I knew, to go looking for
+                      a better life. I wanted the German Dream.
+                    </p>
+
+                    <p>
+                      My brother was already living out there, and he took me and my girlfriend
+                      in. That was a blessing, and I don't use that word lightly. Within a month
+                      we both had work: I was driving a truck, she was packing in a warehouse.
+                      At first it was fine.
+                    </p>
+
+                    <p>
+                      A couple of months after that we found our own apartment. We were so
+                      happy. Something was finally moving. We were optimistic. We told
+                      each other that from here it could only get better.
+                    </p>
+
+                    <p>
+                      And it did. Just not for long.
+                    </p>
+
+                    <p>
+                      Because the loneliness gets to you. The anxiety gets to you. No friends,
+                      an area you don't know, a language you don't speak, people you've never
+                      met. You can carry that for a while before you notice how heavy it is.
+                    </p>
+
+                    <p>
+                      So one day we decided to go for a hike. Out into the woods, just to
+                      forget about it for a few hours.
+                    </p>
+
+                    <p class="pull">
+                      Little did we know that hike would change our lives.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===================== CHAPTER 03 ===================== -->
+          <section class="chapter reveal">
+            <button class="chapter-btn" type="button" aria-expanded="false" aria-controls="panel-3" id="btn-3">
+              <span class="chapter-era">04</span>
+              <span class="chapter-title">
+                No pain, no gain
+                <span class="chapter-sub">Turning point</span>
+              </span>
+              <span class="sigil" aria-hidden="true"></span>
+            </button>
+
+            <div class="panel" id="panel-3" role="region" aria-labelledby="btn-3" data-open="false">
+              <div class="panel-inner">
+                <div class="panel-body">
+                  <div class="prose">
+                    <p>
+                      I always knew there was more in me than what I was doing. So that
+                      day, out on the hike, I turned to my girlfriend and said: let's record a
+                      couple of cinematic shots. I want to learn video editing.
+                    </p>
+
+                    <p>
+                      So we did. One shot here, one shot there, nothing serious. It was fun.
+                    </p>
+
+                    <p>
+                      I came home and cut it together. One cinematic video. It was really,
+                      really bad. And I didn't care, because I wanted to learn how to
+                      make it good.
+                    </p>
+
+                    <p>
+                      I sent it to my cousin, who had been in e-com a long time. Rate this, I
+                      said. Tell me what I should do better.
+                    </p>
+
+                    <p>
+                      He came back with a question instead. <em>"Did you start with video
+                      editing?"</em> Yeah, I said. I want to try.
+                    </p>
+
+                    <p>
+                      He told me a friend of his had made a course about e-com, and there was a
+                      video editing part in it too. I looked it up and worked through a couple
+                      of lessons.
+                    </p>
+
+                    <p class="pull">
+                      From that day on, life for my girlfriend and me changed for good.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===================== CHAPTER 04 ===================== -->
+          <section class="chapter reveal">
+            <button class="chapter-btn" type="button" aria-expanded="false" aria-controls="panel-4" id="btn-4">
+              <span class="chapter-era">05</span>
+              <span class="chapter-title">
+                E-Com
+                <span class="chapter-sub">Everything paid off</span>
+              </span>
+              <span class="sigil" aria-hidden="true"></span>
+            </button>
+
+            <div class="panel" id="panel-4" role="region" aria-labelledby="btn-4" data-open="false">
+              <div class="panel-inner">
+                <div class="panel-body">
+                  <div class="prose">
+                    <p>
+                      I went through Ecomtalent, and everything took its turn. Two weeks later
+                      I landed a client. Real money, from something I had made myself.
+                    </p>
+
+                    <p>
+                      That got inside my head. I need to do more. I need to give more. Everyone
+                      is depending on me.
+                    </p>
+
+                    <p>
+                      So I gave it everything I had. Every day after work, straight into
+                      learning. I did it on the days I had no will for it, no energy left, when
+                      I was too tired to think. I did it anyway.
+                    </p>
+
+                    <p>
+                      And in the end it was all worth it. After two years in the unknown, it
+                      got me back on my feet. It gave me the right to think I'm worth something
+                      now.
+                    </p>
+
+                    <p>
+                      It gave me and my better half the chance to go home, back to our
+                      own country. Working from home, doing what I love.
+                    </p>
+
+                    <p>
+                      All because of that one hike.
+                    </p>
+
+                    <p class="pull">
+                      And this is only the beginning. Just the tip of the iceberg, and the sky is the limit.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+                </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ===================== CHAPTER 02 ===================== -->
-      <section class="chapter reveal">
-        <button class="chapter-btn" type="button" aria-expanded="false" aria-controls="panel-2" id="btn-2">
-          <span class="chapter-era">02</span>
-          <span class="chapter-title">
-            Searching for myself
-            <span class="chapter-sub">Croatia to Germany, chasing a better life</span>
-          </span>
-          <span class="sigil" aria-hidden="true"></span>
-        </button>
-
-        <div class="panel" id="panel-2" role="region" aria-labelledby="btn-2" data-open="false">
-          <div class="panel-inner">
-            <div class="panel-body">
-              <div class="prose">
-                <p>
-                  So I made a turning point out of it. I packed my bags in Croatia and left behind my friends, my family, everything I knew, to go looking for
-                  a better life. I wanted the German Dream.
-                </p>
-
-                <p>
-                  My brother was already living out there, and he took me and my girlfriend
-                  in. That was a blessing, and I don't use that word lightly. Within a month
-                  we both had work: I was driving a truck, she was packing in a warehouse.
-                  At first it was fine.
-                </p>
-
-                <p>
-                  A couple of months after that we found our own apartment. We were so
-                  happy. Something was finally moving. We were optimistic. We told
-                  each other that from here it could only get better.
-                </p>
-
-                <p>
-                  And it did. Just not for long.
-                </p>
-
-                <p>
-                  Because the loneliness gets to you. The anxiety gets to you. No friends,
-                  an area you don't know, a language you don't speak, people you've never
-                  met. You can carry that for a while before you notice how heavy it is.
-                </p>
-
-                <p>
-                  So one day we decided to go for a hike. Out into the woods, just to
-                  forget about it for a few hours.
-                </p>
-
-                <p class="pull">
-                  Little did we know that hike would change our lives.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===================== CHAPTER 03 ===================== -->
-      <section class="chapter reveal">
-        <button class="chapter-btn" type="button" aria-expanded="false" aria-controls="panel-3" id="btn-3">
-          <span class="chapter-era">03</span>
-          <span class="chapter-title">
-            No pain, no gain
-            <span class="chapter-sub">Turning point</span>
-          </span>
-          <span class="sigil" aria-hidden="true"></span>
-        </button>
-
-        <div class="panel" id="panel-3" role="region" aria-labelledby="btn-3" data-open="false">
-          <div class="panel-inner">
-            <div class="panel-body">
-              <div class="prose">
-                <p>
-                  I always knew there was more in me than what I was doing. So that
-                  day, out on the hike, I turned to my girlfriend and said: let's record a
-                  couple of cinematic shots. I want to learn video editing.
-                </p>
-
-                <p>
-                  So we did. One shot here, one shot there, nothing serious. It was fun.
-                </p>
-
-                <p>
-                  I came home and cut it together. One cinematic video. It was really,
-                  really bad. And I didn't care, because I wanted to learn how to
-                  make it good.
-                </p>
-
-                <p>
-                  I sent it to my cousin, who had been in e-com a long time. Rate this, I
-                  said. Tell me what I should do better.
-                </p>
-
-                <p>
-                  He came back with a question instead. <em>"Did you start with video
-                  editing?"</em> Yeah, I said. I want to try.
-                </p>
-
-                <p>
-                  He told me a friend of his had made a course about e-com, and there was a
-                  video editing part in it too. I looked it up and worked through a couple
-                  of lessons.
-                </p>
-
-                <p class="pull">
-                  From that day on, life for my girlfriend and me changed for good.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===================== CHAPTER 04 ===================== -->
-      <section class="chapter reveal">
-        <button class="chapter-btn" type="button" aria-expanded="false" aria-controls="panel-4" id="btn-4">
-          <span class="chapter-era">04</span>
-          <span class="chapter-title">
-            E-Com
-            <span class="chapter-sub">Everything paid off</span>
-          </span>
-          <span class="sigil" aria-hidden="true"></span>
-        </button>
-
-        <div class="panel" id="panel-4" role="region" aria-labelledby="btn-4" data-open="false">
-          <div class="panel-inner">
-            <div class="panel-body">
-              <div class="prose">
-                <p>
-                  I went through Ecomtalent, and everything took its turn. Two weeks later
-                  I landed a client. Real money, from something I had made myself.
-                </p>
-
-                <p>
-                  That got inside my head. I need to do more. I need to give more. Everyone
-                  is depending on me.
-                </p>
-
-                <p>
-                  So I gave it everything I had. Every day after work, straight into
-                  learning. I did it on the days I had no will for it, no energy left, when
-                  I was too tired to think. I did it anyway.
-                </p>
-
-                <p>
-                  And in the end it was all worth it. After two years in the unknown, it
-                  got me back on my feet. It gave me the right to think I'm worth something
-                  now.
-                </p>
-
-                <p>
-                  It gave me and my better half the chance to go home, back to our
-                  own country. Working from home, doing what I love.
-                </p>
-
-                <p>
-                  All because of that one hike.
-                </p>
-
-                <p class="pull">
-                  And this is only the beginning. Just the tip of the iceberg, and the sky is the limit.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
     </div>
   </main>
@@ -883,8 +1055,13 @@
         var panel = document.getElementById(btn.getAttribute("aria-controls"));
         var isOpen = btn.getAttribute("aria-expanded") === "true";
 
+        /* only close siblings in the same group, or opening a nested
+           chapter would collapse the parent it lives inside */
+        var group = btn.closest(".accordion");
+
         buttons.forEach(function (other) {
           if (other === btn) return;
+          if (other.closest(".accordion") !== group) return;
           other.setAttribute("aria-expanded", "false");
           var otherPanel = document.getElementById(other.getAttribute("aria-controls"));
           if (otherPanel) otherPanel.setAttribute("data-open", "false");
@@ -925,6 +1102,20 @@
     if (!frames.length) return;
 
     var players = [];
+    var page = document.querySelector(".page");
+    var scrim = document.getElementById("scrim");
+
+    function syncPage() {
+      if (!page) return;
+      var any = players.some(function (v) { return !v.paused; });
+      page.setAttribute("data-playing", any ? "true" : "false");
+    }
+
+    if (scrim) {
+      scrim.addEventListener("click", function () {
+        players.forEach(function (v) { v.pause(); });
+      });
+    }
 
     frames.forEach(function (frame) {
       var video = frame.querySelector("video");
@@ -938,13 +1129,17 @@
 
       players.push(video);
 
+      var item = frame.closest(".reel-item");
+
       function setState(playing) {
         frame.setAttribute("data-playing", playing ? "true" : "false");
+        if (item) item.setAttribute("data-active", playing ? "true" : "false");
         if (toggle) {
           toggle.setAttribute("data-state", playing ? "playing" : "paused");
           toggle.setAttribute("aria-label", playing ? "Pause" : "Play");
         }
         if (big) big.setAttribute("aria-label", playing ? "Pause" : "Play");
+        syncPage();
       }
 
       function play() {
