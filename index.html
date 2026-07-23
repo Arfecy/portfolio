@@ -1,0 +1,883 @@
+<title>Aless — Video Editor</title>
+
+<style>
+  /* ============================================================
+     TOKENS
+     Palette pulled from the footage itself: lifted shadows that
+     never reach true black, a cool green-grey cast, and the warm
+     sodium of a bulb left on during the day.
+     ============================================================ */
+  :root {
+    --bg:        #F6F7F4;
+    --bg-sunk:   #ECEEE9;
+    --frame:     #E2E5DF;
+    --frame-dim: #CDD2CA;
+    --ink:       #1B211E;
+    --ink-2:     #59635D;
+    --ink-3:     #8A938D;
+    --rule:      #D8DCD5;
+    --accent:    #B94E1B;
+    --blown:     #FFFFFF;
+    --blown-glow: rgba(255,255,255,0.9);
+
+    --font-display: ui-monospace, "SF Mono", SFMono-Regular, Menlo, "DejaVu Sans Mono", monospace;
+    --font-body: "Iowan Old Style", Charter, "Palatino Linotype", Palatino, Georgia, serif;
+    --font-ui: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+
+    --step--1: clamp(0.75rem, 0.72rem + 0.15vw, 0.82rem);
+    --step-0:  clamp(1rem, 0.96rem + 0.2vw, 1.09rem);
+    --step-1:  clamp(1.2rem, 1.1rem + 0.5vw, 1.45rem);
+    --step-2:  clamp(1.5rem, 1.3rem + 1vw, 2.1rem);
+    --step-3:  clamp(2rem, 1.5rem + 2.4vw, 3.4rem);
+    --step-4:  clamp(2.6rem, 1.6rem + 4.6vw, 5.6rem);
+
+    --gutter: clamp(1.25rem, 4vw, 3.5rem);
+    --measure: 62ch;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:        #131715;
+      --bg-sunk:   #0E1211;
+      --frame:     #1E2421;
+      --frame-dim: #272E2A;
+      --ink:       #E9ECE7;
+      --ink-2:     #9BA49E;
+      --ink-3:     #6C756F;
+      --rule:      #2A312D;
+      --accent:    #E5843C;
+      --blown:     #FFFFFF;
+      --blown-glow: rgba(255,255,255,0.75);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg:        #131715;
+    --bg-sunk:   #0E1211;
+    --frame:     #1E2421;
+    --frame-dim: #272E2A;
+    --ink:       #E9ECE7;
+    --ink-2:     #9BA49E;
+    --ink-3:     #6C756F;
+    --rule:      #2A312D;
+    --accent:    #E5843C;
+    --blown:     #FFFFFF;
+    --blown-glow: rgba(255,255,255,0.75);
+  }
+
+  :root[data-theme="light"] {
+    --bg:        #F6F7F4;
+    --bg-sunk:   #ECEEE9;
+    --frame:     #E2E5DF;
+    --frame-dim: #CDD2CA;
+    --ink:       #1B211E;
+    --ink-2:     #59635D;
+    --ink-3:     #8A938D;
+    --rule:      #D8DCD5;
+    --accent:    #B94E1B;
+    --blown:     #FFFFFF;
+    --blown-glow: rgba(255,255,255,0.9);
+  }
+
+  /* ============================================================
+     BASE
+     ============================================================ */
+  .page {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: var(--step-0);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  .page *:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .wrap {
+    max-width: 78rem;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  .label {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    display: block;
+  }
+
+  .rule { height: 1px; background: var(--rule); border: 0; margin: 0; }
+
+  /* ============================================================
+     NAV
+     ============================================================ */
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .nav-inner {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-block: 0.9rem;
+    max-width: 78rem;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  .mark {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .mark span { color: var(--accent); }
+
+  .nav-links { display: flex; gap: clamp(0.9rem, 2.5vw, 2rem); list-style: none; margin: 0; padding: 0; }
+
+  .nav-links a {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    text-decoration: none;
+    padding-block: 0.2rem;
+    border-bottom: 1px solid transparent;
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+
+  @media (max-width: 34rem) { .nav-links li:nth-child(3) { display: none; } }
+
+  /* ============================================================
+     HERO
+     ============================================================ */
+  .hero { padding-block: clamp(3.5rem, 10vw, 8rem) clamp(2.5rem, 6vw, 5rem); }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: end;
+  }
+
+  @media (max-width: 60rem) { .hero-grid { grid-template-columns: 1fr; align-items: start; } }
+
+  .hero-eyebrow { display: flex; align-items: center; gap: 0.75rem; margin-bottom: clamp(1.25rem, 3vw, 2rem); }
+  .hero-eyebrow::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  .hero h1 {
+    font-family: var(--font-display);
+    font-size: var(--step-4);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+    font-weight: 500;
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  /* the clipped-highlight motif — the thing the camera always does */
+  .hero h1 .blown { position: relative; display: inline-block; }
+
+  .hero h1 .blown::before {
+    content: "";
+    position: absolute;
+    inset: -0.12em -0.22em -0.08em -0.22em;
+    background: var(--blown);
+    box-shadow: 0 0 2.5rem 0.6rem var(--blown-glow);
+    z-index: -1;
+  }
+
+  @media (prefers-color-scheme: dark) { .hero h1 .blown { color: #12160F; } }
+  :root[data-theme="dark"] .hero h1 .blown { color: #12160F; }
+  :root[data-theme="light"] .hero h1 .blown { color: var(--ink); }
+
+  .hero-lede {
+    margin: clamp(1.5rem, 3vw, 2.25rem) 0 0;
+    max-width: var(--measure);
+    font-size: var(--step-1);
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: clamp(1.75rem, 4vw, 2.5rem); }
+
+  .btn {
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    padding: 0.85rem 1.4rem;
+    border: 1px solid var(--ink);
+    color: var(--bg);
+    background: var(--ink);
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+  }
+
+  .btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-ghost { background: transparent; color: var(--ink); border-color: var(--rule); }
+  .btn-ghost:hover { background: transparent; color: var(--accent); border-color: var(--accent); }
+
+  /* ---- 9:16 frames, because that is the native format ---- */
+  .strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+
+  .frame {
+    position: relative;
+    aspect-ratio: 9 / 16;
+    background: var(--frame);
+    overflow: hidden;
+    border: 1px solid var(--rule);
+  }
+
+  .frame::before {
+    content: "";
+    position: absolute;
+    top: 12%; left: -8%;
+    width: 46%; height: 34%;
+    background: var(--blown);
+    box-shadow: 0 0 3rem 0.8rem var(--blown-glow);
+  }
+
+  .frame::after {
+    content: "";
+    position: absolute;
+    bottom: -6%; right: 6%;
+    width: 52%; height: 58%;
+    background: var(--frame-dim);
+    border-radius: 42% 42% 0 0 / 26% 26% 0 0;
+  }
+
+  .frame--b::before { top: 8%; left: auto; right: -10%; width: 40%; height: 44%; }
+  .frame--b::after  { right: auto; left: 8%; width: 46%; height: 50%; }
+  .frame--c::before { top: 26%; left: 22%; width: 56%; height: 22%; }
+  .frame--c::after  { right: 18%; width: 44%; height: 44%; }
+
+  .frame-tag {
+    position: absolute;
+    left: 0.5rem; bottom: 0.5rem;
+    font-family: var(--font-display);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    color: var(--ink-2);
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    padding: 0.15rem 0.4rem;
+    z-index: 2;
+  }
+
+  /* ============================================================
+     SECTIONS
+     ============================================================ */
+  .section { padding-block: clamp(3.5rem, 9vw, 7rem); }
+  .section--sunk { background: var(--bg-sunk); }
+
+  .section-head {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: clamp(1rem, 4vw, 3rem);
+    align-items: start;
+    margin-bottom: clamp(2rem, 5vw, 3.5rem);
+  }
+
+  @media (max-width: 48rem) { .section-head { grid-template-columns: 1fr; gap: 0.75rem; } }
+
+  .section-head h2 {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    font-weight: 500;
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  .section-head p { margin: 0.85rem 0 0; max-width: var(--measure); color: var(--ink-2); }
+
+  /* ---- work ---- */
+  .work-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: clamp(1rem, 2.5vw, 1.75rem);
+  }
+
+  .card { display: flex; flex-direction: column; gap: 0.9rem; text-decoration: none; color: inherit; }
+  .card .frame { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.3, 1); }
+  .card:hover .frame { transform: translateY(-4px); }
+
+  .card-meta { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+
+  .card h3 { font-family: var(--font-body); font-size: var(--step-0); font-weight: 600; margin: 0; line-height: 1.3; }
+
+  .card p { margin: 0; font-size: var(--step--1); font-family: var(--font-ui); color: var(--ink-2); line-height: 1.5; }
+
+  .chip {
+    font-family: var(--font-display);
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.2rem 0.45rem;
+    border: 1px solid var(--rule);
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+
+  .chip--live { color: var(--accent); border-color: var(--accent); }
+
+  .frame--empty { display: grid; place-items: center; background: transparent; border: 1px dashed var(--frame-dim); }
+  .frame--empty::before, .frame--empty::after { display: none; }
+
+  .frame--empty span {
+    font-family: var(--font-display);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    text-align: center;
+    padding: 1rem;
+    line-height: 1.7;
+  }
+
+  /* ---- about ---- */
+  .about {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(1.75rem, 5vw, 4rem);
+    align-items: start;
+  }
+
+  @media (max-width: 56rem) { .about { grid-template-columns: 1fr; } }
+
+  .portrait {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    background: var(--frame);
+    border: 1px solid var(--rule);
+    overflow: hidden;
+    max-width: 26rem;
+  }
+
+  .portrait::before {
+    content: "";
+    position: absolute;
+    top: 6%; right: -12%;
+    width: 48%; height: 40%;
+    background: var(--blown);
+    box-shadow: 0 0 3rem 0.8rem var(--blown-glow);
+  }
+
+  .portrait::after {
+    content: "";
+    position: absolute;
+    bottom: -8%; left: 14%;
+    width: 58%; height: 66%;
+    background: var(--frame-dim);
+    border-radius: 46% 46% 0 0 / 30% 30% 0 0;
+  }
+
+  .about-body p { margin: 0 0 1.1rem; max-width: var(--measure); }
+  .about-body p:last-child { margin-bottom: 0; }
+  .about-body strong { font-weight: 600; color: var(--ink); }
+
+  /* ---- services ---- */
+  .services { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0; border-top: 1px solid var(--rule); }
+
+  .service {
+    padding: clamp(1.5rem, 3vw, 2.25rem) clamp(1rem, 2vw, 1.75rem) clamp(1.5rem, 3vw, 2.25rem) 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .service h3 {
+    font-family: var(--font-display);
+    font-size: var(--step-0);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    margin: 0.85rem 0 0.6rem;
+  }
+
+  .service p { margin: 0; color: var(--ink-2); font-size: var(--step--1); font-family: var(--font-ui); line-height: 1.65; max-width: 34ch; }
+
+  /* ---- process: a real sequence, so it earns its numbers ---- */
+  .process { display: grid; gap: 0; }
+
+  .step {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 20rem) minmax(0, 1fr);
+    gap: clamp(1rem, 3vw, 2.5rem);
+    padding-block: clamp(1.4rem, 3vw, 2rem);
+    border-top: 1px solid var(--rule);
+    align-items: baseline;
+  }
+
+  .step:last-child { border-bottom: 1px solid var(--rule); }
+
+  @media (max-width: 52rem) {
+    .step { grid-template-columns: 3rem minmax(0, 1fr); }
+    .step p { grid-column: 2; }
+  }
+
+  .step-n { font-family: var(--font-display); font-size: var(--step--1); color: var(--accent); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+
+  .step h3 { font-family: var(--font-display); font-size: var(--step-1); font-weight: 500; letter-spacing: -0.02em; margin: 0; line-height: 1.2; }
+
+  .step p { margin: 0; color: var(--ink-2); max-width: var(--measure); font-size: var(--step-0); }
+
+  /* ---- thesis ---- */
+  .thesis { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding-block: clamp(3rem, 8vw, 6rem); }
+
+  .thesis blockquote {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--step-3);
+    line-height: 1.18;
+    letter-spacing: -0.015em;
+    max-width: 22ch;
+    text-wrap: balance;
+  }
+
+  .thesis blockquote em { font-style: italic; color: var(--accent); }
+
+  .thesis-note { max-width: var(--measure); color: var(--ink-2); justify-self: end; }
+
+  @media (min-width: 60rem) { .thesis { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: end; } }
+
+  /* ---- stack ---- */
+  .stack-list {
+    list-style: none; margin: 0; padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+  }
+
+  .stack-list li { background: var(--bg); padding: 1.1rem 1.25rem; display: flex; flex-direction: column; gap: 0.3rem; }
+  .section--sunk .stack-list li { background: var(--bg-sunk); }
+  .stack-list strong { font-family: var(--font-display); font-size: var(--step-0); font-weight: 500; letter-spacing: -0.01em; }
+  .stack-list span { font-family: var(--font-ui); font-size: var(--step--1); color: var(--ink-3); }
+
+  /* ---- contact ---- */
+  .contact { display: grid; gap: clamp(1.5rem, 4vw, 3rem); padding-block: clamp(3.5rem, 9vw, 7rem); }
+
+  @media (min-width: 60rem) { .contact { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; } }
+
+  .contact h2 {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    font-weight: 500;
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  .contact-links { display: flex; flex-direction: column; gap: 0.15rem; }
+
+  .contact-links a {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    color: var(--ink);
+    text-decoration: none;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .contact-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .contact-links a span { font-size: var(--step--1); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
+
+  .foot { border-top: 1px solid var(--rule); padding-block: 1.5rem 2.5rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+  .foot p { margin: 0; font-family: var(--font-display); font-size: var(--step--1); color: var(--ink-3); letter-spacing: 0.08em; }
+
+  /* ============================================================
+     MOTION — one orchestrated entrance, nothing scattered
+     ============================================================ */
+  .reveal { opacity: 0; transform: translateY(14px); }
+  .reveal.is-in { opacity: 1; transform: none; transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.3, 1); }
+
+  .strip .frame { opacity: 0; transform: translateY(20px); }
+  .strip.is-in .frame { opacity: 1; transform: none; transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.3, 1); }
+  .strip.is-in .frame:nth-child(2) { transition-delay: 0.09s; }
+  .strip.is-in .frame:nth-child(3) { transition-delay: 0.18s; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal, .strip .frame { opacity: 1; transform: none; }
+    .reveal.is-in, .strip.is-in .frame { transition: none; }
+    .card .frame, .card:hover .frame { transition: none; transform: none; }
+  }
+</style>
+
+<div class="page">
+
+  <nav class="nav">
+    <div class="nav-inner">
+      <a class="mark" href="#top">Aless<span>&#9679;</span></a>
+      <ul class="nav-links">
+        <li><a href="#work">Work</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a href="#process">Process</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <header class="hero" id="top">
+    <div class="wrap">
+      <div class="hero-eyebrow">
+        <span class="label">Aless &middot; Video editor</span>
+      </div>
+
+      <div class="hero-grid">
+        <div>
+          <h1>I cut the ads people forget</span> to skip.</h1>
+
+          <p class="hero-lede">
+            Short-form direct-response creative — UGC, talking heads, and the b-roll
+            around them. Written, generated and cut to survive the first three seconds
+            on a cold feed.
+          </p>
+
+          <div class="hero-actions">
+            <a class="btn" href="#work">See the work</a>
+            <a class="btn btn-ghost" href="#contact">Work with me</a>
+          </div>
+        </div>
+
+        <div class="strip" id="strip">
+          <div class="frame"><span class="frame-tag">9:16 &middot; HOOK</span></div>
+          <div class="frame frame--b"><span class="frame-tag">9:16 &middot; PROOF</span></div>
+          <div class="frame frame--c"><span class="frame-tag">9:16 &middot; CTA</span></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <hr class="rule" />
+
+  <!-- ============================== WORK ============================== -->
+  <section class="section" id="work">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="label">Selected work</span>
+        <div>
+          <h2>Edits built to be tested, not admired.</h2>
+          <p>
+            Everything here was made to run cold traffic. Hooks are cut so they can be
+            swapped and re-tested against the same body; b-roll is built as a library so
+            a winning angle can be recut a dozen ways without a reshoot.
+          </p>
+        </div>
+      </div>
+
+      <div class="work-grid">
+        <a class="card reveal" href="#contact">
+          <div class="frame"><span class="frame-tag">STILL &middot; 01</span></div>
+          <div>
+            <div class="card-meta">
+              <h3>Mobility &amp; joint offer</h3>
+              <span class="chip chip--live">In production</span>
+            </div>
+            <p>
+              One 74-year-old avatar built once and reused across a whole campaign —
+              talking-head hooks plus waiting-room and kitchen b-roll, one consistent
+              face throughout.
+            </p>
+          </div>
+        </a>
+
+        <a class="card reveal" href="#contact">
+          <div class="frame frame--b"><span class="frame-tag">STILL &middot; 02</span></div>
+          <div>
+            <div class="card-meta">
+              <h3>Project title</h3>
+              <span class="chip">Placeholder</span>
+            </div>
+            <p>
+              Replace with a real edit: what it sold, which cut won, and the one number
+              you are happy to publish.
+            </p>
+          </div>
+        </a>
+
+        <div class="card reveal">
+          <div class="frame frame--empty"><span>Drop a still<br />here</span></div>
+          <div>
+            <div class="card-meta">
+              <h3>Open slot</h3>
+              <span class="chip">Empty</span>
+            </div>
+            <p>Swap the placeholder frame for a 9:16 still or a muted looping clip.</p>
+          </div>
+        </div>
+
+        <div class="card reveal">
+          <div class="frame frame--empty"><span>Drop a still<br />here</span></div>
+          <div>
+            <div class="card-meta">
+              <h3>Open slot</h3>
+              <span class="chip">Empty</span>
+            </div>
+            <p>Four cards reads as a portfolio. Two reads as a start.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== ABOUT ============================== -->
+  <section class="section section--sunk" id="about">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="label">About</span>
+        <div><h2>Hi, I'm Aless.</h2></div>
+      </div>
+
+      <div class="about">
+        <div class="portrait reveal"></div>
+
+        <div class="about-body reveal">
+          <p>
+            I'm a video editor working on direct-response creative. I edit for
+            performance, not for showreels — most of what I make runs as paid social,
+            which means it gets judged on whether somebody stops scrolling, not on
+            whether it looks nice in a portfolio.
+          </p>
+          <p>
+            Lately, most of my footage doesn't come from a camera. I generate it:
+            avatars, talking heads, b-roll — built to a locked specification so an
+            entire campaign cuts together from one consistent character, with no
+            casting, no shoot day and no reshoot when the hook needs changing.
+            <strong>The editing discipline is identical. Only the sourcing changed.</strong>
+          </p>
+          <p>
+            The part I care about is the part most people skip: making it look like
+            nobody made it. Real bodies, bad framing, blown-out windows, rooms that
+            have been lived in. Polish is the failure state.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== THESIS ============================== -->
+  <section class="section">
+    <div class="wrap">
+      <div class="thesis">
+        <blockquote class="reveal">
+          Would someone scrolling believe <em>a family member</em> shot this?
+        </blockquote>
+        <p class="thesis-note reveal">
+          That's the only test that matters, and almost nothing passes it. The moment a
+          frame reads as produced, the viewer stops recognising themselves in it and
+          starts watching an advert — and the feeling you needed to transfer never
+          lands. Every cut I make is worked backwards from that one question.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== SERVICES ============================== -->
+  <section class="section section--sunk">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="label">What I do</span>
+        <div><h2>The whole ad, or the part you're missing.</h2></div>
+      </div>
+
+      <div class="services">
+        <div class="service reveal">
+          <span class="label">01 &middot; Editing</span>
+          <h3>Short-form ad edits</h3>
+          <p>
+            Vertical cuts for Meta and TikTok, paced for retention — hook, proof, turn,
+            close, with every frame earning its place.
+          </p>
+        </div>
+
+        <div class="service reveal">
+          <span class="label">02 &middot; Casting</span>
+          <h3>Avatar creation</h3>
+          <p>
+            A consistent, ownable creator built as a locked master reference — the same
+            face across every clip and every campaign, no licensing, no reshoots.
+          </p>
+        </div>
+
+        <div class="service reveal">
+          <span class="label">03 &middot; Copy</span>
+          <h3>Hooks &amp; scripts</h3>
+          <p>
+            Lines written to the second and budgeted to natural speech, structured so
+            the hook can be swapped and re-tested without rebuilding the ad.
+          </p>
+        </div>
+
+        <div class="service reveal">
+          <span class="label">04 &middot; Footage</span>
+          <h3>B-roll libraries</h3>
+          <p>
+            Observational footage of the same character in the rooms your buyer actually
+            lives in — the material that carries the middle of the ad.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== PROCESS ============================== -->
+  <section class="section" id="process">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="label">How I work</span>
+        <div>
+          <h2>A pipeline, not a prompt.</h2>
+          <p>
+            The order is the whole argument. Most AI creative fails because it starts at
+            step three — asking a video model to invent a person, which is the one thing
+            video models are worst at.
+          </p>
+        </div>
+      </div>
+
+      <div class="process">
+        <div class="step reveal">
+          <span class="step-n">01</span>
+          <h3>Cast the avatar</h3>
+          <p>
+            A single photoreal still, iterated until the face is genuinely right. Cheap
+            to redo here, ruinous to compromise on — every clip afterwards inherits it.
+          </p>
+        </div>
+
+        <div class="step reveal">
+          <span class="step-n">02</span>
+          <h3>Write to the second</h3>
+          <p>
+            Copy budgeted against real speech rate, then trimmed to leave room for a
+            pause. Overwritten lines come back rushed, and rushed is the fastest way to
+            sound scripted.
+          </p>
+        </div>
+
+        <div class="step reveal">
+          <span class="step-n">03</span>
+          <h3>Shoot line by line</h3>
+          <p>
+            One generation per line. A bad take costs a single line instead of a whole
+            segment, and the jump cuts between them are the native grammar of the format.
+          </p>
+        </div>
+
+        <div class="step reveal">
+          <span class="step-n">04</span>
+          <h3>Build the b-roll</h3>
+          <p>
+            The same face, restaged across the rooms the story needs, under one locked
+            render spec so every frame cuts together.
+          </p>
+        </div>
+
+        <div class="step reveal">
+          <span class="step-n">05</span>
+          <h3>Cut, ship, re-test</h3>
+          <p>
+            Assemble, run it, then swap hooks against the same body. The winner is found
+            in market, not in the edit.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== STACK ============================== -->
+  <section class="section section--sunk" id="stack">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="label">Stack</span>
+        <div>
+          <h2>Tools are the least interesting part.</h2>
+          <p>
+            The systems around them are what keep the output consistent — a locked render
+            specification, a diagnostic pass for every failure mode, and notes that get
+            tighter with every campaign.
+          </p>
+        </div>
+      </div>
+
+      <ul class="stack-list reveal">
+        <li><strong>Nano Banana</strong><span>Stills &amp; avatars</span></li>
+        <li><strong>Seedance 2.0</strong><span>Talking heads, native audio</span></li>
+        <li><strong>Kling</strong><span>Image-to-video motion</span></li>
+        <li><strong>Premiere &amp; After Effects</strong><span>The cut</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============================== CONTACT ============================== -->
+  <section class="section" id="contact">
+    <div class="wrap">
+      <div class="contact">
+        <div class="reveal">
+          <span class="label">Contact</span>
+          <h2>Bring me an offer that isn't converting.</h2>
+        </div>
+
+        <div class="contact-links reveal">
+          <a href="mailto:user@visionviral.io">user@visionviral.io <span>Email</span></a>
+          <a href="#top">visionviral.io <span>Site</span></a>
+          <a href="#top">@yourhandle <span>Social</span></a>
+        </div>
+      </div>
+
+      <div class="foot">
+        <p>Aless &middot; Video editor</p>
+        <p>Direct-response creative &middot; 2026</p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  (function () {
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var targets = document.querySelectorAll(".reveal, .strip");
+
+    if (reduced || !("IntersectionObserver" in window)) {
+      targets.forEach(function (el) { el.classList.add("is-in"); });
+      return;
+    }
+
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-in");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+
+    targets.forEach(function (el) { io.observe(el); });
+  })();
+</script>

@@ -1,0 +1,8 @@
+# macOS resource forks (this drive isn't APFS, so they're everywhere)
+._*
+.DS_Store
+.Spotlight-V100
+.Trashes
+
+# keep the ads folder in the repo even while it's empty
+!ads/.gitkeep
