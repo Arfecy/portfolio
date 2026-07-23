@@ -75,22 +75,24 @@
 
   .hero .label { display: block; margin-bottom: clamp(1rem, 3vw, 1.75rem); }
 
+  /* sized off the viewport so the whole line always fits on one row,
+     right down to a narrow phone */
   .hero h1 {
     font-family: var(--font-display);
-    font-size: var(--step-3);
-    line-height: 1.02;
+    font-size: clamp(1rem, 3.3vw, 2.8rem);
+    line-height: 1.1;
     letter-spacing: -0.035em;
-    font-weight: 500;
+    font-weight: 700;
     margin: 0;
-    text-wrap: balance;
+    white-space: nowrap;
   }
 
   .hero p {
     margin: clamp(1.25rem, 3vw, 1.75rem) auto 0;
-    max-width: 46ch;
-    font-size: var(--step-1);
+    max-width: 48ch;
+    font-size: clamp(1.2rem, 1.05rem + 0.7vw, 1.6rem);
     color: var(--ink-2);
-    line-height: 1.55;
+    line-height: 1.5;
     text-wrap: balance;
   }
 
@@ -132,22 +134,23 @@
 
   .chapter-title {
     font-family: var(--font-display);
-    font-size: var(--step-2);
-    font-weight: 500;
-    letter-spacing: -0.025em;
-    line-height: 1.15;
+    font-size: clamp(1.45rem, 1.2rem + 1.15vw, 2.25rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
     text-wrap: balance;
     text-align: center;
   }
 
   .chapter-sub {
     display: block;
-    font-family: var(--font-ui);
-    font-size: var(--step--1);
+    font-family: var(--font-body);
+    font-style: normal;
+    font-size: clamp(0.95rem, 0.9rem + 0.28vw, 1.15rem);
     letter-spacing: 0;
     text-transform: none;
-    color: var(--ink-3);
-    margin-top: 0.4rem;
+    color: var(--ink-2);
+    margin-top: 0.55rem;
     font-weight: 400;
   }
 
@@ -217,20 +220,28 @@
     max-width: 44ch;
   }
 
+  /* ============================================================
+     WORK — the proof, before the story
+     ============================================================ */
+  .work {
+    padding-block: 0 clamp(3rem, 8vw, 5rem);
+    text-align: center;
+  }
+
+
+
   /* ---- reel: the ads, 9:16, side by side ----
-     breaks out of the narrow prose column so four clips still have
-     real width to work with */
+     no longer inside the accordion, so it can break out properly wide */
   .reel {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     align-items: start;
-    gap: clamp(0.6rem, 2vw, 1.1rem);
-    margin: 2rem 0 0;
-    /* exactly the panel's inner width — any wider and the accordion's
-       overflow:hidden slices the first and last clip in half */
-    width: min(calc(56rem - 2 * var(--gutter)), calc(100vw - 2 * var(--gutter)));
+    gap: clamp(0.6rem, 2vw, 1.4rem);
+    margin: 0;
+    width: min(78rem, calc(100vw - 2 * var(--gutter)));
     margin-left: 50%;
     transform: translateX(-50%);
+    text-align: left;
   }
 
   .reel-item { margin: 0; min-width: 0; }
@@ -286,19 +297,169 @@
 
   .reel-frame video { position: relative; z-index: 1; }
 
-  .reel-sound {
+  /* ---- player controls ---- */
+
+  /* the big centre button, only while paused */
+  .reel-big {
     position: absolute;
-    right: 0.5rem;
-    bottom: 0.5rem;
+    inset: 0;
     z-index: 2;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: opacity 0.25s;
+  }
+
+  .reel-big::before {
+    content: "";
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--bg-deep) 60%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent);
+    backdrop-filter: blur(3px);
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  /* the play triangle, sitting on top of the disc */
+  .reel-big::after {
+    content: "";
+    position: absolute;
+    width: 0;
+    height: 0;
+    border-left: 0.85rem solid var(--ink);
+    border-top: 0.55rem solid transparent;
+    border-bottom: 0.55rem solid transparent;
+    margin-left: 0.22rem;
+    transition: border-left-color 0.2s;
+  }
+
+  .reel-big:hover::before { border-color: var(--accent); transform: scale(1.06); }
+  .reel-big:hover::after { border-left-color: var(--accent); }
+
+  .reel-frame[data-playing="true"] .reel-big { opacity: 0; pointer-events: none; }
+
+  .reel-controls {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.6rem;
+    background: linear-gradient(to top,
+      color-mix(in srgb, var(--bg-deep) 88%, transparent),
+      transparent);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .reel-frame:hover .reel-controls,
+  .reel-frame:focus-within .reel-controls,
+  .reel-frame[data-playing="true"] .reel-controls { opacity: 1; }
+
+  .reel-toggle {
+    flex: 0 0 auto;
+    width: 0.95rem;
+    height: 0.95rem;
+    position: relative;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  /* triangle when paused */
+  .reel-toggle[data-state="paused"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 0;
+    height: 0;
+    border-left: 0.72rem solid var(--ink);
+    border-top: 0.45rem solid transparent;
+    border-bottom: 0.45rem solid transparent;
+  }
+
+  /* two bars when playing */
+  .reel-toggle[data-state="playing"]::before,
+  .reel-toggle[data-state="playing"]::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 0.22rem;
+    height: 100%;
+    background: var(--ink);
+  }
+
+  .reel-toggle[data-state="playing"]::before { left: 0.1rem; }
+  .reel-toggle[data-state="playing"]::after  { right: 0.1rem; }
+
+  .reel-toggle:hover::before,
+  .reel-toggle:hover::after { background: var(--accent); border-left-color: var(--accent); }
+
+  /* the scrubber */
+  .reel-seek {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 0.9rem;
+    background: transparent;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .reel-seek::-webkit-slider-runnable-track {
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(to right,
+      var(--accent) var(--p, 0%),
+      color-mix(in srgb, var(--ink) 30%, transparent) var(--p, 0%));
+  }
+
+  .reel-seek::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-top: -0.26rem;
+  }
+
+  .reel-seek::-moz-range-track {
+    height: 2px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--ink) 30%, transparent);
+  }
+
+  .reel-seek::-moz-range-progress { height: 2px; border-radius: 2px; background: var(--accent); }
+
+  .reel-seek::-moz-range-thumb {
+    width: 0.6rem;
+    height: 0.6rem;
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .reel-sound {
+    flex: 0 0 auto;
     font-family: var(--font-display);
-    font-size: 0.62rem;
-    letter-spacing: 0.1em;
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink);
-    background: color-mix(in srgb, var(--bg-deep) 72%, transparent);
-    border: 1px solid var(--rule-2);
-    padding: 0.3rem 0.55rem;
+    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
+    padding: 0.2rem 0.4rem;
     cursor: pointer;
     transition: color 0.2s, border-color 0.2s;
   }
@@ -414,14 +575,83 @@
 
   <header class="hero layer">
     <div class="wrap">
-      <span class="label">Aless &middot; The long way round</span>
-      <h1>Let me give you a piece of my life.</h1>
+      <h1>Ads that lift your ad account.</h1>
       <p>
-        Four chapters, one of which finally worked. Open any of them and I'll tell you
-        what that stretch actually looked like — including the parts that went nowhere.
+        Short-form creative, cut to hold attention past the first three
+        seconds. The work is below, and so is the story behind it.
       </p>
     </div>
   </header>
+
+  <section class="work layer" id="work">
+    <div class="wrap">
+      <div class="reel">
+      <figure class="reel-item">
+      <div class="reel-frame" data-empty="Add ads/ad-01.mp4">
+                      <video src="ads/ad-01.mp4" poster="ads/poster-01.jpg" muted loop playsinline preload="metadata"></video>
+                      <button class="reel-big" type="button" aria-label="Play"></button>
+                      <div class="reel-controls">
+                        <button class="reel-toggle" type="button" aria-label="Play" data-state="paused"></button>
+                        <input class="reel-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek" style="--p:0%">
+                        <button class="reel-sound" type="button" aria-label="Unmute">Sound</button>
+                      </div>
+                    </div>
+      <figcaption class="reel-cap">
+      <span class="reel-name">Red Blob Cartoon</span>
+      <a class="reel-btn" href="https://drive.google.com/file/d/1OIA_YgGyA8FB2X-qMPvF5m_bkfMjJpzJ/view?usp=sharing" target="_blank" rel="noopener noreferrer">Watch full ad</a>
+      </figcaption>
+      </figure>
+
+      <figure class="reel-item">
+      <div class="reel-frame" data-empty="Add ads/ad-02.mp4">
+                      <video src="ads/ad-02.mp4" poster="ads/poster-02.jpg" muted loop playsinline preload="metadata"></video>
+                      <button class="reel-big" type="button" aria-label="Play"></button>
+                      <div class="reel-controls">
+                        <button class="reel-toggle" type="button" aria-label="Play" data-state="paused"></button>
+                        <input class="reel-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek" style="--p:0%">
+                        <button class="reel-sound" type="button" aria-label="Unmute">Sound</button>
+                      </div>
+                    </div>
+      <figcaption class="reel-cap">
+      <span class="reel-name">Turmeric Cartoon</span>
+      <a class="reel-btn" href="https://drive.google.com/file/d/11lV-olRiBtPPVVWYqMjBMjfgT8yNC9cJ/view?usp=sharing" target="_blank" rel="noopener noreferrer">Watch full ad</a>
+      </figcaption>
+      </figure>
+
+      <figure class="reel-item">
+      <div class="reel-frame" data-empty="Add ads/ad-03.mp4">
+                      <video src="ads/ad-03.mp4" poster="ads/poster-03.jpg" muted loop playsinline preload="metadata"></video>
+                      <button class="reel-big" type="button" aria-label="Play"></button>
+                      <div class="reel-controls">
+                        <button class="reel-toggle" type="button" aria-label="Play" data-state="paused"></button>
+                        <input class="reel-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek" style="--p:0%">
+                        <button class="reel-sound" type="button" aria-label="Unmute">Sound</button>
+                      </div>
+                    </div>
+      <figcaption class="reel-cap">
+      <span class="reel-name">Gut Bacteria</span>
+      <a class="reel-btn" href="https://drive.google.com/file/d/1M3QjWpEQZaKOytpzPbM6nINBleFvyH9y/view?usp=sharing" target="_blank" rel="noopener noreferrer">Watch full ad</a>
+      </figcaption>
+      </figure>
+
+      <figure class="reel-item">
+      <div class="reel-frame" data-empty="Add ads/ad-04.mp4">
+                      <video src="ads/ad-04.mp4" poster="ads/poster-04.jpg" muted loop playsinline preload="metadata"></video>
+                      <button class="reel-big" type="button" aria-label="Play"></button>
+                      <div class="reel-controls">
+                        <button class="reel-toggle" type="button" aria-label="Play" data-state="paused"></button>
+                        <input class="reel-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek" style="--p:0%">
+                        <button class="reel-sound" type="button" aria-label="Unmute">Sound</button>
+                      </div>
+                    </div>
+      <figcaption class="reel-cap">
+      <span class="reel-name">Clay Cartoon</span>
+      <a class="reel-btn" href="https://drive.google.com/file/d/1p7CA0fCuLMM1y57KplewLohzt5FRmpYe/view?usp=sharing" target="_blank" rel="noopener noreferrer">Watch full ad</a>
+      </figcaption>
+      </figure>
+      </div>
+    </div>
+  </section>
 
   <main class="chapters layer">
     <div class="wrap">
@@ -442,8 +672,7 @@
             <div class="panel-body">
               <div class="prose">
                 <p>
-                  I finished high school knowing nothing. It's supposed to prepare you for
-                  something &mdash; mine was a joke. So I did the only thing that made sense
+                  I finished high school knowing nothing. It's supposed to prepare you for something. Mine was a joke. So I did the only thing that made sense
                   at the time and started looking for work. Not a career, not a plan. A job.
                   Something to live off.
                 </p>
@@ -455,8 +684,7 @@
                 </p>
 
                 <p>
-                  Then it stopped feeling like that. There was no satisfaction in it &mdash;
-                  nothing to get better at, nothing that added up to anything. I gave it two
+                  Then it stopped feeling like that. There was no satisfaction in it. Nothing to get better at, nothing that added up to anything. I gave it two
                   years. Two years, and at the end of them I had exactly what I'd had at the
                   start: the bread, and nothing else.
                 </p>
@@ -486,8 +714,7 @@
             <div class="panel-body">
               <div class="prose">
                 <p>
-                  So I made a turning point out of it. I packed my bags in Croatia and left
-                  &mdash; my friends, my family, everything I knew &mdash; to go looking for
+                  So I made a turning point out of it. I packed my bags in Croatia and left behind my friends, my family, everything I knew, to go looking for
                   a better life. I wanted the German Dream.
                 </p>
 
@@ -500,7 +727,7 @@
 
                 <p>
                   A couple of months after that we found our own apartment. We were so
-                  happy. Something was finally moving. We were optimistic &mdash; we told
+                  happy. Something was finally moving. We were optimistic. We told
                   each other that from here it could only get better.
                 </p>
 
@@ -555,7 +782,7 @@
 
                 <p>
                   I came home and cut it together. One cinematic video. It was really,
-                  really bad &mdash; and I didn't care, because I wanted to learn how to
+                  really bad. And I didn't care, because I wanted to learn how to
                   make it good.
                 </p>
 
@@ -622,7 +849,7 @@
                 </p>
 
                 <p>
-                  It gave me and my better half the chance to go home &mdash; back to our
+                  It gave me and my better half the chance to go home, back to our
                   own country. Working from home, doing what I love.
                 </p>
 
@@ -631,57 +858,8 @@
                 </p>
 
                 <p class="pull">
-                  And this is only the beginning. Just the tip of the iceberg &mdash; the
-                  sky is the limit.
+                  And this is only the beginning. Just the tip of the iceberg, and the sky is the limit.
                 </p>
-
-                <p class="label" style="margin-top:2.5rem;text-align:center">Some of the work</p>
-
-                <div class="reel">
-                  <figure class="reel-item">
-                    <div class="reel-frame" data-empty="Add ads/ad-01.mp4">
-                      <video src="ads/ad-01.mp4" muted loop playsinline preload="metadata"></video>
-                      <button class="reel-sound" type="button" aria-label="Unmute">Sound</button>
-                    </div>
-                    <figcaption class="reel-cap">
-                      <span class="reel-name">Red Blob Cartoon</span>
-                      <a class="reel-btn" href="https://drive.google.com/file/d/1OIA_YgGyA8FB2X-qMPvF5m_bkfMjJpzJ/view?usp=sharing" target="_blank" rel="noopener noreferrer">Watch full ad</a>
-                    </figcaption>
-                  </figure>
-
-                  <figure class="reel-item">
-                    <div class="reel-frame" data-empty="Add ads/ad-02.mp4">
-                      <video src="ads/ad-02.mp4" muted loop playsinline preload="metadata"></video>
-                      <button class="reel-sound" type="button" aria-label="Unmute">Sound</button>
-                    </div>
-                    <figcaption class="reel-cap">
-                      <span class="reel-name">Turmeric Cartoon</span>
-                      <a class="reel-btn" href="https://drive.google.com/file/d/11lV-olRiBtPPVVWYqMjBMjfgT8yNC9cJ/view?usp=sharing" target="_blank" rel="noopener noreferrer">Watch full ad</a>
-                    </figcaption>
-                  </figure>
-
-                  <figure class="reel-item">
-                    <div class="reel-frame" data-empty="Add ads/ad-03.mp4">
-                      <video src="ads/ad-03.mp4" muted loop playsinline preload="metadata"></video>
-                      <button class="reel-sound" type="button" aria-label="Unmute">Sound</button>
-                    </div>
-                    <figcaption class="reel-cap">
-                      <span class="reel-name">Gut Bacteria</span>
-                      <a class="reel-btn" href="https://drive.google.com/file/d/1M3QjWpEQZaKOytpzPbM6nINBleFvyH9y/view?usp=sharing" target="_blank" rel="noopener noreferrer">Watch full ad</a>
-                    </figcaption>
-                  </figure>
-
-                  <figure class="reel-item">
-                    <div class="reel-frame" data-empty="Add ads/ad-04.mp4">
-                      <video src="ads/ad-04.mp4" muted loop playsinline preload="metadata"></video>
-                      <button class="reel-sound" type="button" aria-label="Unmute">Sound</button>
-                    </div>
-                    <figcaption class="reel-cap">
-                      <span class="reel-name">Clay Cartoon</span>
-                      <a class="reel-btn" href="https://drive.google.com/file/d/1p7CA0fCuLMM1y57KplewLohzt5FRmpYe/view?usp=sharing" target="_blank" rel="noopener noreferrer">Watch full ad</a>
-                    </figcaption>
-                  </figure>
-                </div>
               </div>
             </div>
           </div>
@@ -739,42 +917,92 @@
 
   /* ============================================================
      THE REEL
-     Each ad plays only while it is actually on screen, muted by
-     default the way a feed does it. Sound is opt-in per clip.
+     Paused by default. Play/pause, a draggable scrubber, and
+     opt-in sound. Only one clip plays at a time.
      ============================================================ */
   (function () {
-    var frames = document.querySelectorAll(".reel-frame");
+    var frames = Array.prototype.slice.call(document.querySelectorAll(".reel-frame"));
     if (!frames.length) return;
 
-    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var players = [];
 
     frames.forEach(function (frame) {
       var video = frame.querySelector("video");
-      var btn = frame.querySelector(".reel-sound");
-      if (!video || !btn) return;
+      if (!video) return;
 
-      btn.addEventListener("click", function () {
-        video.muted = !video.muted;
-        btn.textContent = video.muted ? "Sound" : "Mute";
-        btn.setAttribute("aria-label", video.muted ? "Unmute" : "Mute");
-        if (!video.muted && video.paused) video.play().catch(function () {});
+      var big = frame.querySelector(".reel-big");
+      var toggle = frame.querySelector(".reel-toggle");
+      var seek = frame.querySelector(".reel-seek");
+      var sound = frame.querySelector(".reel-sound");
+      var scrubbing = false;
+
+      players.push(video);
+
+      function setState(playing) {
+        frame.setAttribute("data-playing", playing ? "true" : "false");
+        if (toggle) {
+          toggle.setAttribute("data-state", playing ? "playing" : "paused");
+          toggle.setAttribute("aria-label", playing ? "Pause" : "Play");
+        }
+        if (big) big.setAttribute("aria-label", playing ? "Pause" : "Play");
+      }
+
+      function play() {
+        players.forEach(function (other) { if (other !== video) other.pause(); });
+        video.play().catch(function () {});
+      }
+
+      function onToggleClick(e) {
+        e.preventDefault();
+        if (video.paused) { play(); } else { video.pause(); }
+      }
+
+      if (big) big.addEventListener("click", onToggleClick);
+      if (toggle) toggle.addEventListener("click", onToggleClick);
+
+      video.addEventListener("play", function () { setState(true); });
+      video.addEventListener("pause", function () { setState(false); });
+
+      video.addEventListener("timeupdate", function () {
+        if (scrubbing || !video.duration || !seek) return;
+        var pct = (video.currentTime / video.duration) * 100;
+        seek.value = String(Math.round(pct * 10));
+        seek.style.setProperty("--p", pct.toFixed(2) + "%");
       });
+
+      if (seek) {
+        seek.addEventListener("pointerdown", function () { scrubbing = true; });
+        window.addEventListener("pointerup", function () { scrubbing = false; });
+
+        seek.addEventListener("input", function () {
+          if (!video.duration) return;
+          var pct = Number(seek.value) / 10;
+          video.currentTime = (pct / 100) * video.duration;
+          seek.style.setProperty("--p", pct.toFixed(2) + "%");
+        });
+      }
+
+      if (sound) {
+        sound.addEventListener("click", function (e) {
+          e.preventDefault();
+          video.muted = !video.muted;
+          sound.textContent = video.muted ? "Sound" : "Mute";
+          sound.setAttribute("aria-label", video.muted ? "Unmute" : "Mute");
+        });
+      }
+
+      setState(false);
     });
 
-    if (reduced || !("IntersectionObserver" in window)) return;
-
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        var video = entry.target;
-        if (entry.isIntersecting && entry.intersectionRatio > 0.45) {
-          video.play().catch(function () {});
-        } else {
-          video.pause();
-        }
-      });
-    }, { threshold: [0, 0.45, 0.9] });
-
-    document.querySelectorAll(".reel-frame video").forEach(function (v) { io.observe(v); });
+    /* scrolling a playing clip out of view stops it */
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) entry.target.pause();
+        });
+      }, { threshold: 0.25 });
+      players.forEach(function (v) { io.observe(v); });
+    }
 
     /* a collapsed chapter should not keep playing */
     document.addEventListener("click", function (e) {
