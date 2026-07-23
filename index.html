@@ -151,7 +151,6 @@
   }
 
   .chapter-btn:hover { color: var(--accent); }
-  .chapter-btn:hover .chapter-era { color: var(--accent); }
 
   /* hovering one row lifts it and lets the others fall back,
      so the whole list dims around whatever you're pointing at */
@@ -175,28 +174,19 @@
   .chapter-nest .chapter-title { font-size: clamp(1.2rem, 1.05rem + 0.75vw, 1.7rem); }
   .chapter-nest .chapter-btn { padding-block: clamp(1.1rem, 3vw, 1.6rem); }
 
-  .chapter-title,
-  .chapter-era {
+  .chapter-title {
     transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.3, 1), color 0.2s;
   }
 
   .chapter-btn:hover .chapter-title { transform: scale(1.045); }
 
   @media (prefers-reduced-motion: reduce) {
-    .chapter, .chapter-title, .chapter-era { transition: none; }
+    .chapter, .chapter-title { transition: none; }
     .chapter-btn:hover .chapter-title { transform: none; }
   }
 
-  .chapter-era {
-    font-family: var(--font-display);
-    font-size: var(--step--1);
-    letter-spacing: 0.08em;
-    color: var(--ink-3);
-    font-variant-numeric: tabular-nums;
-    transition: color 0.2s;
-  }
-
   .chapter-title {
+    grid-column: 2;
     font-family: var(--font-display);
     font-size: clamp(1.45rem, 1.2rem + 1.15vw, 2.25rem);
     font-weight: 700;
@@ -241,11 +231,11 @@
 
   .chapter-btn[aria-expanded="true"] .sigil::after { transform: translateX(-50%) scaleY(0); opacity: 0; }
   .chapter-btn[aria-expanded="true"] { color: var(--accent); }
-  .chapter-btn[aria-expanded="true"] .chapter-era { color: var(--accent); }
 
   .panel {
     display: grid;
     grid-template-rows: 0fr;
+    overflow-anchor: none;
     transition: grid-template-rows 0.45s cubic-bezier(0.2, 0.7, 0.3, 1);
   }
 
@@ -638,7 +628,6 @@
   /* empty chapter slots */
   .chapter--empty .chapter-btn { cursor: default; color: var(--ink-3); }
   .chapter--empty .chapter-btn:hover { color: var(--ink-3); }
-  .chapter--empty .chapter-btn:hover .chapter-era { color: var(--ink-3); }
   .chapter--empty .chapter-title { color: var(--ink-3); }
   .chapter--empty .sigil { opacity: 0.35; }
 
@@ -780,7 +769,6 @@
       <!-- ===================== CHAPTER 00 &mdash; WHO AM I ===================== -->
       <section class="chapter reveal">
         <button class="chapter-btn" type="button" aria-expanded="false" aria-controls="panel-0" id="btn-0">
-          <span class="chapter-era">01</span>
           <span class="chapter-title">
             Who am I?
             <span class="chapter-sub">The short version</span>
@@ -827,7 +815,6 @@
           <!-- ===================== CHAPTER 01 ===================== -->
           <section class="chapter reveal">
             <button class="chapter-btn" type="button" aria-expanded="false" aria-controls="panel-1" id="btn-1">
-              <span class="chapter-era">02</span>
               <span class="chapter-title">
                 The 9&ndash;5
                 <span class="chapter-sub">How I got there, and why I left</span>
@@ -869,7 +856,6 @@
           <!-- ===================== CHAPTER 02 ===================== -->
           <section class="chapter reveal">
             <button class="chapter-btn" type="button" aria-expanded="false" aria-controls="panel-2" id="btn-2">
-              <span class="chapter-era">03</span>
               <span class="chapter-title">
                 Searching for myself
                 <span class="chapter-sub">Croatia to Germany, chasing a better life</span>
@@ -926,7 +912,6 @@
           <!-- ===================== CHAPTER 03 ===================== -->
           <section class="chapter reveal">
             <button class="chapter-btn" type="button" aria-expanded="false" aria-controls="panel-3" id="btn-3">
-              <span class="chapter-era">04</span>
               <span class="chapter-title">
                 No pain, no gain
                 <span class="chapter-sub">Turning point</span>
@@ -982,7 +967,6 @@
           <!-- ===================== CHAPTER 04 ===================== -->
           <section class="chapter reveal">
             <button class="chapter-btn" type="button" aria-expanded="false" aria-controls="panel-4" id="btn-4">
-              <span class="chapter-era">05</span>
               <span class="chapter-title">
                 E-Com
                 <span class="chapter-sub">Everything paid off</span>
@@ -1052,10 +1036,29 @@
     /* ---- accordion: one chapter open at a time ---- */
     var buttons = document.querySelectorAll(".chapter-btn:not([disabled])");
 
+    /* Hold the clicked row still while the panel opens or closes.
+       Content above it can move (a sibling collapsing, scroll anchoring,
+       focus being pulled into view) and the row would appear to jump.
+       This measures the row every frame through the transition and
+       corrects the scroll by the difference. */
+    function keepRowStill(el, ms) {
+      var start = el.getBoundingClientRect().top;
+      var began = (window.performance && performance.now) ? performance.now() : 0;
+
+      function step(now) {
+        var delta = el.getBoundingClientRect().top - start;
+        if (Math.abs(delta) > 0.5) window.scrollBy(0, delta);
+        if (!began || now - began < ms) window.requestAnimationFrame(step);
+      }
+      window.requestAnimationFrame(step);
+    }
+
     buttons.forEach(function (btn) {
       btn.addEventListener("click", function () {
         var panel = document.getElementById(btn.getAttribute("aria-controls"));
         var isOpen = btn.getAttribute("aria-expanded") === "true";
+
+        keepRowStill(btn, 560);
 
         /* only close siblings in the same group, or opening a nested
            chapter would collapse the parent it lives inside */
